@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crypto Daily High/Low Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #ffffff;
+      --bg2:      #f5f5f3;
+      --bg3:      #eeede8;
+      --text:     #1a1a18;
+      --text2:    #6b6a64;
+      --text3:    #9c9a92;
+      --border:   rgba(0,0,0,0.12);
+      --border2:  rgba(0,0,0,0.22);
+      --red:      #c0392b;
+      --green:    #1a7a4a;
+      --blue:     #185fa5;
+      --amber:    #8a5200;
+      --radius:   8px;
+      --radius-lg:12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:     #1c1c1a;
+        --bg2:    #252523;
+        --bg3:    #2e2e2b;
+        --text:   #e8e6de;
+        --text2:  #9c9a92;
+        --text3:  #6b6a64;
+        --border: rgba(255,255,255,0.10);
+        --border2:rgba(255,255,255,0.20);
+        --red:    #f08070;
+        --green:  #5dca9a;
+        --blue:   #85b7eb;
+        --amber:  #f0b855;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 28px;
+    }
+
+    .section-head {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text3);
+      margin: 20px 0 8px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--text2);
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input[type=number] {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number]:focus {
+      outline: none;
+      border-color: var(--text3);
+      box-shadow: 0 0 0 3px rgba(128,128,128,0.12);
+    }
+
+    .atr-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .atr-row input { width: 200px; }
+    .atr-note { font-size: 11.5px; color: var(--text3); }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 500;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      margin-top: 16px;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.82; }
+    .btn:active { transform: scale(0.99); }
+
+    /* ---- Output ---- */
+    #out { display: none; margin-top: 28px; }
+
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 5px 14px;
+      font-size: 12px;
+      border: 0.5px solid var(--border2);
+      border-radius: 20px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text2);
+      transition: background 0.12s;
+    }
+    .tab:hover { background: var(--bg3); }
+    .tab.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: transparent;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+
+    .method-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .formula-box {
+      background: var(--bg2);
+      border-radius: var(--radius);
+      padding: 10px 13px;
+      font-size: 11.5px;
+      font-family: "SFMono-Regular", "Consolas", monospace;
+      color: var(--text2);
+      line-height: 1.85;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
+
+    .level-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+    }
+    .level-row:last-child { border-bottom: none; }
+    .level-label { color: var(--text2); }
+    .level-val {
+      font-weight: 500;
+      font-family: "SFMono-Regular", "Consolas", monospace;
+      font-size: 13px;
+    }
+
+    .r { color: var(--red); }
+    .s { color: var(--green); }
+    .p { color: var(--blue); }
+
+    /* Consensus */
+    .consensus-card {
+      background: var(--bg2);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-top: 4px;
+    }
+    .consensus-title {
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .consensus-sub {
+      font-size: 12px;
+      color: var(--text3);
+      margin-bottom: 10px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 0.5px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    footer {
+      margin-top: 40px;
+      font-size: 11.5px;
+      color: var(--text3);
+      line-height: 1.7;
+      border-top: 0.5px solid var(--border);
+      padding-top: 16px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Crypto Daily High/Low Calculator</h1>
+  <p class="subtitle">Camarilla · Classic Pivot · Fibonacci · ATR Projection — pinpoint intraday levels</p>
+
+  <div class="section-head">Previous Day OHLC + Today's Open</div>
+  <div class="grid-4">
+    <div><label>Prev High</label><input type="number" id="ih" placeholder="e.g. 69420" step="any"></div>
+    <div><label>Prev Low</label><input type="number" id="il" placeholder="e.g. 67800" step="any"></div>
+    <div><label>Prev Close</label><input type="number" id="ic" placeholder="e.g. 68500" step="any"></div>
+    <div><label>Today's Open</label><input type="number" id="io" placeholder="e.g. 68600" step="any"></div>
+  </div>
+
+  <div class="section-head">ATR Input</div>
+  <div class="atr-row">
+    <div>
+      <label>14-period ATR (optional)</label>
+      <input type="number" id="iatr" placeholder="e.g. 1850" step="any">
+    </div>
+    <p class="atr-note">Leave blank to use single-day True Range.<br>Supply 14-period ATR for accurate projection.</p>
+  </div>
+
+  <button class="btn" onclick="calc()">Calculate Pinpoint Levels →</button>
+
+  <!-- Output -->
+  <div id="out">
+
+    <div class="tab-row">
+      <button class="tab active" data-tab="cam" onclick="showTab('cam',this)">Camarilla</button>
+      <button class="tab" data-tab="cls" onclick="showTab('cls',this)">Classic Pivot</button>
+      <button class="tab" data-tab="fib" onclick="showTab('fib',this)">Fibonacci</button>
+      <button class="tab" data-tab="atr" onclick="showTab('atr',this)">ATR Projection</button>
+    </div>
+
+    <!-- Camarilla -->
+    <div id="t-cam" class="panel active">
+      <div class="card">
+        <div class="method-title">
+          <span class="dot" style="background:#c0392b"></span>
+          Camarilla Equations — Harmonic Range Levels
+        </div>
+        <div class="formula-box" id="f-cam"></div>
+        <div id="rows-cam"></div>
+      </div>
+    </div>
+
+    <!-- Classic -->
+    <div id="t-cls" class="panel">
+      <div class="card">
+        <div class="method-title">
+          <span class="dot" style="background:#185fa5"></span>
+          Classic Pivot Points
+        </div>
+        <div class="formula-box" id="f-cls"></div>
+        <div id="rows-cls"></div>
+      </div>
+    </div>
+
+    <!-- Fibonacci -->
+    <div id="t-fib" class="panel">
+      <div class="card">
+        <div class="method-title">
+          <span class="dot" style="background:#b57a00"></span>
+          Fibonacci Pivot Points
+        </div>
+        <div class="formula-box" id="f-fib"></div>
+        <div id="rows-fib"></div>
+      </div>
+    </div>
+
+    <!-- ATR -->
+    <div id="t-atr" class="panel">
+      <div class="card">
+        <div class="method-title">
+          <span class="dot" style="background:#1a7a4a"></span>
+          ATR Volatility Projection (×1.1 multiplier)
+        </div>
+        <div class="formula-box" id="f-atr"></div>
+        <div id="rows-atr"></div>
+      </div>
+    </div>
+
+    <!-- Consensus -->
+    <div class="consensus-card">
+      <div class="consensus-title">Consensus Zone</div>
+      <div class="consensus-sub">Where 3+ methods agree within 0.5% — highest-probability price magnets</div>
+      <div id="consensus"></div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="leg-dot" style="background:#c0392b"></span> Resistance / High</div>
+      <div class="legend-item"><span class="leg-dot" style="background:#1a7a4a"></span> Support / Low</div>
+      <div class="legend-item"><span class="leg-dot" style="background:#185fa5"></span> Pivot / Anchor</div>
+    </div>
+
+  </div><!-- /#out -->
+
+  <footer>
+    <strong>Disclaimer:</strong> These formulas produce mathematical probability zones, not trade signals. Price may or may not respect any level on a given day. Always combine with volume analysis, orderbook depth, and macro context. Not financial advice.
+  </footer>
+
+</div><!-- /.container -->
+
+<script>
+  function fmt(n) {
+    if (n >= 10000) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n.toFixed(4);
+  }
+
+  function row(label, val, cls) {
+    return `<div class="level-row">
+      <span class="level-label">${label}</span>
+      <span class="level-val ${cls}">${fmt(val)}</span>
+    </div>`;
+  }
+
+  function showTab(id, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('t-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+
+  function calc() {
+    const H    = parseFloat(document.getElementById('ih').value);
+    const L    = parseFloat(document.getElementById('il').value);
+    const C    = parseFloat(document.getElementById('ic').value);
+    const O    = parseFloat(document.getElementById('io').value);
+    const atrIn = parseFloat(document.getElementById('iatr').value);
+
+    if ([H, L, C, O].some(isNaN)) { alert('Please fill in Prev High, Low, Close and Today\'s Open.'); return; }
+    if (H <= L) { alert('Prev High must be greater than Prev Low.'); return; }
+
+    const R = H - L;
+
+    /* ---- Camarilla ---- */
+    const CH4 = C + R * 1.1 / 2;
+    const CH3 = C + R * 1.1 / 4;
+    const CH2 = C + R * 1.1 / 6;
+    const CH1 = C + R * 1.1 / 12;
+    const CL1 = C - R * 1.1 / 12;
+    const CL2 = C - R * 1.1 / 6;
+    const CL3 = C - R * 1.1 / 4;
+    const CL4 = C - R * 1.1 / 2;
+
+    document.getElementById('f-cam').textContent =
+      `Range = High − Low = ${fmt(R)}\n` +
+      `H4 = Close + Range × 0.5500  =  ${fmt(C)} + ${fmt(R * 0.55)}\n` +
+      `H3 = Close + Range × 0.2750\n` +
+      `H2 = Close + Range × 0.1833\n` +
+      `H1 = Close + Range × 0.0917\n` +
+      `L1 = Close − Range × 0.0917\n` +
+      `L2 = Close − Range × 0.1833\n` +
+      `L3 = Close − Range × 0.2750\n` +
+      `L4 = Close − Range × 0.5500`;
+
+    document.getElementById('rows-cam').innerHTML =
+      row('H4 — Breakout High', CH4, 'r') +
+      row('H3 — Resistance (reversal zone)', CH3, 'r') +
+      row('H2', CH2, 'r') +
+      row('H1', CH1, 'r') +
+      row('L1', CL1, 's') +
+      row('L2', CL2, 's') +
+      row('L3 — Support (reversal zone)', CL3, 's') +
+      row('L4 — Breakout Low', CL4, 's');
+
+    /* ---- Classic Pivot ---- */
+    const PP = (H + L + C) / 3;
+    const R1 = 2 * PP - L;
+    const S1 = 2 * PP - H;
+    const R2 = PP + R;
+    const S2 = PP - R;
+    const R3 = H + 2 * (PP - L);
+    const S3 = L - 2 * (H - PP);
+
+    document.getElementById('f-cls').textContent =
+      `PP = (High + Low + Close) / 3  =  ${fmt(PP)}\n` +
+      `R1 = 2 × PP − Low              =  ${fmt(R1)}\n` +
+      `S1 = 2 × PP − High             =  ${fmt(S1)}\n` +
+      `R2 = PP + (High − Low)         =  ${fmt(R2)}\n` +
+      `S2 = PP − (High − Low)         =  ${fmt(S2)}\n` +
+      `R3 = High + 2 × (PP − Low)     =  ${fmt(R3)}\n` +
+      `S3 = Low  − 2 × (High − PP)    =  ${fmt(S3)}`;
+
+    document.getElementById('rows-cls').innerHTML =
+      row('R3', R3, 'r') +
+      row('R2', R2, 'r') +
+      row('R1', R1, 'r') +
+      row('PP — Pivot Point', PP, 'p') +
+      row('S1', S1, 's') +
+      row('S2', S2, 's') +
+      row('S3', S3, 's');
+
+    /* ---- Fibonacci ---- */
+    const FPP = PP;
+    const FR1 = FPP + 0.382 * R;
+    const FS1 = FPP - 0.382 * R;
+    const FR2 = FPP + 0.618 * R;
+    const FS2 = FPP - 0.618 * R;
+    const FR3 = FPP + 1.000 * R;
+    const FS3 = FPP - 1.000 * R;
+
+    document.getElementById('f-fib').textContent =
+      `PP  = (High + Low + Close) / 3  =  ${fmt(FPP)}\n` +
+      `Range = High − Low              =  ${fmt(R)}\n\n` +
+      `R1 = PP + 0.382 × Range  =  ${fmt(FR1)}\n` +
+      `R2 = PP + 0.618 × Range  =  ${fmt(FR2)}\n` +
+      `R3 = PP + 1.000 × Range  =  ${fmt(FR3)}\n` +
+      `S1 = PP − 0.382 × Range  =  ${fmt(FS1)}\n` +
+      `S2 = PP − 0.618 × Range  =  ${fmt(FS2)}\n` +
+      `S3 = PP − 1.000 × Range  =  ${fmt(FS3)}`;
+
+    document.getElementById('rows-fib').innerHTML =
+      row('R3 (100%)', FR3, 'r') +
+      row('R2 (61.8%)', FR2, 'r') +
+      row('R1 (38.2%)', FR1, 'r') +
+      row('PP — Pivot', FPP, 'p') +
+      row('S1 (38.2%)', FS1, 's') +
+      row('S2 (61.8%)', FS2, 's') +
+      row('S3 (100%)', FS3, 's');
+
+    /* ---- ATR ---- */
+    const TR  = Math.max(H - L, Math.abs(H - C), Math.abs(L - C));
+    const ATR = isNaN(atrIn) ? TR : atrIn;
+    const AH  = O + 1.10 * ATR;
+    const AL  = O - 1.10 * ATR;
+    const AH2 = O + 0.85 * ATR;
+    const AL2 = O - 0.85 * ATR;
+    const single = isNaN(atrIn);
+
+    document.getElementById('f-atr').textContent =
+      `True Range = max(H−L, |H−PrevC|, |L−PrevC|) = ${fmt(TR)}\n` +
+      `ATR used   = ${fmt(ATR)}${single ? '  ← single-period TR (supply 14-period ATR for precision)' : '  ← your input'}\n\n` +
+      `Projected High  = Open + 1.10 × ATR  =  ${fmt(O)} + ${fmt(1.10 * ATR)}  =  ${fmt(AH)}\n` +
+      `Projected Low   = Open − 1.10 × ATR  =  ${fmt(O)} − ${fmt(1.10 * ATR)}  =  ${fmt(AL)}\n` +
+      `Conservative Hi = Open + 0.85 × ATR  =  ${fmt(AH2)}\n` +
+      `Conservative Lo = Open − 0.85 × ATR  =  ${fmt(AL2)}`;
+
+    document.getElementById('rows-atr').innerHTML =
+      row('Projected High (×1.10)', AH, 'r') +
+      row('Conservative High (×0.85)', AH2, 'r') +
+      row('Open (anchor)', O, 'p') +
+      row('Conservative Low (×0.85)', AL2, 's') +
+      row('Projected Low (×1.10)', AL, 's');
+
+    /* ---- Consensus ---- */
+    const allHighs = [CH4, CH3, R3, R2, FR3, FR2, AH, AH2];
+    const allLows  = [CL4, CL3, S3, S2, FS3, FS2, AL, AL2];
+    const tol = C * 0.005;
+
+    function cluster(arr) {
+      const sorted = [...arr].sort((a, b) => a - b);
+      const groups = [];
+      sorted.forEach(v => {
+        let found = false;
+        for (const g of groups) {
+          if (Math.abs(g.center - v) < tol) {
+            g.vals.push(v);
+            g.center = g.vals.reduce((a, b) => a + b, 0) / g.vals.length;
+            found = true; break;
+          }
+        }
+        if (!found) groups.push({ center: v, vals: [v] });
+      });
+      return groups.filter(g => g.vals.length >= 2).sort((a, b) => b.vals.length - a.vals.length);
+    }
+
+    const hc = cluster(allHighs);
+    const lc = cluster(allLows);
+    let html = '';
+
+    hc.slice(0, 2).forEach(g => {
+      html += row(`Resistance cluster (${g.vals.length} methods agree)`, g.center, 'r');
+    });
+    lc.slice(0, 2).forEach(g => {
+      html += row(`Support cluster (${g.vals.length} methods agree)`, g.center, 's');
+    });
+
+    if (!html) {
+      html = `<p style="font-size:13px;color:var(--text2);padding:6px 0">
+        No strong confluence found — levels are spread. Use Camarilla H3/L3 as primary zones.
+      </p>`;
+    }
+
+    document.getElementById('consensus').innerHTML = html;
+    document.getElementById('out').style.display = 'block';
+    document.getElementById('out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
